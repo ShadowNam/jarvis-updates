@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Jarvis one-line installer for macOS and Linux.
+# Jarvis one-line installer for macOS (Windows uses get.ps1).
 #
 #   curl -fsSL https://raw.githubusercontent.com/ShadowNam/jarvis-updates/main/get.sh | bash
 #
 # macOS: downloads the latest release's DMG for this Mac's chip, puts Jarvis.app in /Applications (or
 # ~/Applications when /Applications isn't writable) and opens it. Files curl downloads carry no Gatekeeper
 # quarantine flag, so the unsigned build opens without the "damaged" warning.
-# Linux (beta, x86_64): puts the AppImage in ~/Applications, adds a menu entry and starts it.
+# Linux: Jarvis isn't built for Linux any more. v0.2.28 is the last Linux release (the beta, x86_64) and is still
+# installed with --version v0.2.28: the AppImage goes in ~/Applications with a menu entry, and Jarvis starts.
 #
 # Options:
 #   --version <tag>   install that release (for example v0.2.0) instead of the latest
@@ -35,7 +36,7 @@ warn() { printf 'warning: %s\n' "$*" >&2; }
 die()  { printf 'error: %s\n' "$1" >&2; exit "${2:-1}"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-usage() { sed -n '2,22p' "${BASH_SOURCE[0]:-$0}" 2>/dev/null | sed 's/^# \{0,1\}//' || true; }
+usage() { sed -n '2,23p' "${BASH_SOURCE[0]:-$0}" 2>/dev/null | sed 's/^# \{0,1\}//' || true; }
 
 # Release asset names. Keep in step with the "Attach to a draft release" step in .github/workflows/release.yml.
 asset_for() {
@@ -208,7 +209,10 @@ main() {
   if [ "$os" = Darwin ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 1 ]; then arch="arm64"; fi
 
   local name
-  name="$(asset_for "$os-$arch")" || die "there's no Jarvis build for $os $arch yet. Builds exist for macOS (Apple silicon and Intel) and Linux x86_64; Windows uses get.ps1." 1
+  name="$(asset_for "$os-$arch")" || die "there's no Jarvis build for $os $arch. Builds exist for macOS (Apple silicon and Intel); Windows uses get.ps1." 1
+  if [ "$os" = Linux ] && [ -z "$version" ] && [ -z "${JARVIS_URL:-}" ]; then
+    die "Jarvis isn't built for Linux any more: v0.2.28 is the last Linux release. To install it anyway, run this again with --version v0.2.28 (curl -fsSL https://raw.githubusercontent.com/$repo/main/get.sh | bash -s -- --version v0.2.28)." 1
+  fi
   if [ "$os" = Darwin ] && ! { have hdiutil && have ditto; }; then die "hdiutil and ditto are missing; is this really macOS?" 69; fi
 
   local url="${JARVIS_URL:-}" latest
