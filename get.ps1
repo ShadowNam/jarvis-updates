@@ -3,6 +3,8 @@
 #   curl.exe -fsSL https://raw.githubusercontent.com/ShadowNam/jarvis-updates/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
 #
 # Downloads the latest release's installer, runs it silently (per user, no admin prompt) and opens Jarvis.
+# When the newest release has no Windows installer (Windows builds can be paused while macOS and Linux are
+# released), it installs the newest release that has one instead, and says so.
 # Use curl.exe, not curl: in Windows PowerShell 5.1, curl is an alias for Invoke-WebRequest.
 #
 # Environment:
@@ -68,6 +70,25 @@
     }
   }
 
+  # The newest published release of $repo that has the installer, as its download URL; nothing when it can't be
+  # worked out. Only asked when the newest release has none, so a normal install makes no API call. GitHub's API
+  # answers 60 anonymous requests an hour, plenty for an installer.
+  function Find-WithInstaller {
+    $api = "https://api.github.com/repos/$repo/releases?per_page=30"
+    $out = Join-Path $tmp 'releases.json'
+    if ($curl) {
+      & $curl.Source -fsSL --retry 2 -H 'Accept: application/vnd.github+json' -o $out $api
+      if ($LASTEXITCODE -ne 0) { return }
+    } else {
+      try { Invoke-WebRequest -Uri $api -OutFile $out -UseBasicParsing -Headers @{ Accept = 'application/vnd.github+json' } } catch { return }
+    }
+    try { $releases = [IO.File]::ReadAllText($out) | ConvertFrom-Json } catch { return }
+    foreach ($r in $releases) {
+      if ($r.draft -or $r.prerelease) { continue }
+      if ($r.assets | Where-Object { $_.name -eq $name }) { return "https://github.com/$repo/releases/download/$($r.tag_name)/$name" }
+    }
+  }
+
   # Downloads SHA256SUMS: ok, none (it isn't there: HTTP 404, or no such file) or failed (anything else).
   function Get-Sums($u, $out) {
     if ($curl) {
@@ -103,32 +124,48 @@
 
   try {
     Write-Host 'Jarvis installer'
-    if ($url -match '^https://github\.com/.+/releases/latest/download/') {
+    $fromLatest = $url -match '^https://github\.com/.+/releases/latest/download/'
+    if ($fromLatest) {
       $latest = Resolve-Latest $url
       if (-not $latest) { throw "couldn't find the latest release at $url. Check your internet connection, or that the release exists." }
       $url = $latest
     }
 
     # The checksum first: it's tiny, and without it there's no point in the big download. (See the top of this file.)
-    $base = $url -replace '[?#].*$', ''
-    $file = $base.Substring($base.LastIndexOf('/') + 1)
-    $sumsUrl = $base.Substring(0, $base.LastIndexOf('/') + 1) + 'SHA256SUMS'
+    # A second pass only when the newest release turns out to have no Windows installer (see the top of this file).
     $sums = Join-Path $tmp 'SHA256SUMS'
-    $want = ''
-    $tag = ''
-    if ($base -match '^https://github\.com/.+/releases/download/([^/]+)/[^/]+$') { $tag = $Matches[1] }
-    switch (Get-Sums $sumsUrl $sums) {
-      'ok' {
+    $fellBack = $false
+    while ($true) {
+      $base = $url -replace '[?#].*$', ''
+      $file = $base.Substring($base.LastIndexOf('/') + 1)
+      $sumsUrl = $base.Substring(0, $base.LastIndexOf('/') + 1) + 'SHA256SUMS'
+      $want = ''
+      $tag = ''
+      if ($base -match '^https://github\.com/.+/releases/download/([^/]+)/[^/]+$') { $tag = $Matches[1] }
+      $got = Get-Sums $sumsUrl $sums
+      if ($got -eq 'ok') {
         foreach ($line in [IO.File]::ReadAllLines($sums)) {
           if ($line -match '^([0-9a-fA-F]{64}) [ *](.+?)\s*$' -and $Matches[2] -eq $file) { $want = $Matches[1]; break }
         }
-        if (-not $want) { throw "$sumsUrl has no checksum for $file, so nothing was installed. Please try again later." }
+        if ($want) { break }
+        if ($fromLatest -and -not $fellBack) {
+          $older = Find-WithInstaller
+          if ($older -and $older -ne $url) {
+            $fellBack = $true
+            $olderTag = ($older -split '/')[-2]
+            Write-Host "-> $tag has no Windows installer yet, so this installs $olderTag, the newest release that has one."
+            $url = $older
+            continue
+          }
+        }
+        throw "$sumsUrl has no checksum for $file, so nothing was installed. Please try again later."
       }
-      'none' {
+      if ($got -eq 'none') {
         if ($tag -and (Test-NeedsSums $tag)) { throw "there's no list of checksums at $sumsUrl, so the download can't be checked and nothing was installed. Check that the release exists, or try again later." }
         Write-Host "warning: this download has no published checksum, so it can't be checked." -ForegroundColor Yellow
+        break
       }
-      default { throw "couldn't download the checksum: $sumsUrl. Check your internet connection and run this again. Nothing was installed." }
+      throw "couldn't download the checksum: $sumsUrl. Check your internet connection and run this again. Nothing was installed."
     }
 
     Write-Host "-> downloading $url"
