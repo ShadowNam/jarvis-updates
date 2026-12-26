@@ -26,6 +26,8 @@
 # the files, so someone able to change the release (or this script) could change both. Releases before 0.2.13 have no
 # list: they're installed with a warning. From 0.2.13 on, a missing list stops the install.
 #
+# --help prints usage() below: keep the two in step.
+#
 # Written for bash 3.2 (stock macOS). The whole script lives in main(), called on the last line, so a
 # download cut off halfway through runs nothing.
 
@@ -36,7 +38,28 @@ warn() { printf 'warning: %s\n' "$*" >&2; }
 die()  { printf 'error: %s\n' "$1" >&2; exit "${2:-1}"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-usage() { sed -n '2,23p' "${BASH_SOURCE[0]:-$0}" 2>/dev/null | sed 's/^# \{0,1\}//' || true; }
+# Written out here: piped into bash, there's no script file to read the text above from.
+usage() {
+  cat <<'EOF'
+Jarvis one-line installer for macOS (Windows uses get.ps1).
+
+  curl -fsSL https://raw.githubusercontent.com/ShadowNam/jarvis-updates/main/get.sh | bash
+
+Downloads the latest release for this Mac's chip, puts Jarvis.app in /Applications (or ~/Applications when
+/Applications isn't writable) and opens it. Needs macOS 13.5 or newer.
+
+Options (after bash, as in: | bash -s -- --version v0.2.0):
+  --version <tag>   install that release (for example v0.2.0) instead of the latest
+  --no-open         install only, don't start Jarvis
+  -h, --help        show this help
+
+Environment:
+  JARVIS_VERSION    same as --version
+  JARVIS_REPO       GitHub owner/repo to download from (default ShadowNam/jarvis-updates)
+  JARVIS_URL        exact file URL to install instead (file:// works)
+  JARVIS_APP_DIR    folder to install into (default /Applications)
+EOF
+}
 
 # Release asset names. Keep in step with the "Attach to a draft release" step in .github/workflows/release.yml.
 asset_for() {
@@ -125,6 +148,17 @@ install_macos() {
     warn "/Applications isn't writable for this user, so Jarvis goes in $dest."
   fi
 
+  # The new one is copied in full beside the old one first: a copy that fails (a full disk) leaves Jarvis as it was.
+  say "-> installing to $dest/Jarvis.app"
+  rm -rf "$dest/.Jarvis.new"
+  ditto "$app" "$dest/.Jarvis.new" || {
+    rm -rf "$dest/.Jarvis.new"
+    hdiutil detach -quiet "$mnt" || true
+    if [ -d "$dest/Jarvis.app" ]; then die "couldn't copy Jarvis to $dest (is the disk full?). Your old version is still there."; fi
+    die "couldn't copy Jarvis to $dest (is the disk full?)."
+  }
+  hdiutil detach -quiet "$mnt" || true
+
   # Quit a running copy first so the new one replaces it cleanly.
   osascript -e 'tell application id "com.erictech.jarvis" to quit' >/dev/null 2>&1 || true
   # The menu bar app keeps running after that quit, so the old version would stay in memory: end it and its helpers
@@ -132,10 +166,9 @@ install_macos() {
   pkill -f '/Jarvis\.app/Contents/MacOS/' >/dev/null 2>&1 || true
   for _ in 1 2 3 4 5; do pgrep -f '/Jarvis\.app/Contents/MacOS/' >/dev/null 2>&1 || break; sleep 1; done
 
-  say "-> installing to $dest/Jarvis.app"
-  rm -rf "$dest/Jarvis.app"
-  ditto "$app" "$dest/Jarvis.app" || { hdiutil detach -quiet "$mnt" || true; die "couldn't copy Jarvis.app to $dest."; }
-  hdiutil detach -quiet "$mnt" || true
+  if ! { rm -rf "$dest/Jarvis.app" && mv "$dest/.Jarvis.new" "$dest/Jarvis.app"; }; then
+    die "couldn't put the new Jarvis in $dest. It's in $dest/.Jarvis.new: run this again."
+  fi
   # Belt and braces: curl sets no quarantine flag, but clear one if something else did. Only on a download that matched
   # its checksum: anything else is left for Gatekeeper to judge.
   if [ "$verified" -eq 1 ]; then xattr -dr com.apple.quarantine "$dest/Jarvis.app" 2>/dev/null || true; fi
@@ -200,6 +233,8 @@ main() {
     die "please don't run this as root (or with sudo). Run it as your normal user."
   fi
   have curl || die "curl is missing. Install it and run this again." 69
+  # Releases are tagged v0.2.36; the number alone will do.
+  case "$version" in [0-9]*) version="v$version" ;; esac
 
   local os arch
   os="$(uname -s)"
@@ -214,6 +249,17 @@ main() {
     die "Jarvis isn't built for Linux any more: v0.2.28 is the last Linux release. To install it anyway, run this again with --version v0.2.28 (curl -fsSL https://raw.githubusercontent.com/$repo/main/get.sh | bash -s -- --version v0.2.28)." 1
   fi
   if [ "$os" = Darwin ] && ! { have hdiutil && have ditto; }; then die "hdiutil and ditto are missing; is this really macOS?" 69; fi
+  # Keep in step with bundle.macOS.minimumSystemVersion in tauri.conf.json.
+  if [ "$os" = Darwin ]; then
+    local mac major minor
+    mac="$(sw_vers -productVersion 2>/dev/null || true)"
+    major="${mac%%.*}"
+    minor="$(printf '%s' "$mac" | cut -d. -f2)"
+    case "$major$minor" in
+      ''|*[!0-9]*) ;; # can't tell: go on
+      *) if [ "$major" -lt 13 ] || { [ "$major" -eq 13 ] && [ "$minor" -lt 5 ]; }; then die "Jarvis needs macOS 13.5 or newer; this Mac has $mac."; fi ;;
+    esac
+  fi
 
   local url="${JARVIS_URL:-}" latest
   PROTO="=https"
