@@ -3,8 +3,8 @@
 #   curl.exe -fsSL https://raw.githubusercontent.com/ShadowNam/jarvis-updates/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
 #
 # Downloads the latest release's installer, runs it silently (per user, no admin prompt) and opens Jarvis.
-# When the newest release has no Windows installer (Windows builds can be paused while macOS and Linux are
-# released), it installs the newest release that has one instead, and says so.
+# When the newest release has no Windows installer (Windows builds can be paused while macOS is released), it
+# installs the newest release that has one instead, and says so.
 # Use curl.exe, not curl: in Windows PowerShell 5.1, curl is an alias for Invoke-WebRequest.
 #
 # Environment:
@@ -32,12 +32,18 @@
   $repo = if ($env:JARVIS_REPO) { $env:JARVIS_REPO } else { 'ShadowNam/jarvis-updates' }
   $url = $env:JARVIS_URL
   if (-not $url) {
-    if ($env:JARVIS_VERSION) { $url = "https://github.com/$repo/releases/download/$($env:JARVIS_VERSION)/$name" }
+    # Releases are tagged v0.2.36; the number alone will do.
+    if ($env:JARVIS_VERSION) { $url = "https://github.com/$repo/releases/download/$($env:JARVIS_VERSION -replace '^(?=\d)', 'v')/$name" }
     else { $url = "https://github.com/$repo/releases/latest/download/$name" }
   }
 
   if (-not [Environment]::Is64BitOperatingSystem) {
     Write-Host 'error: Jarvis needs 64-bit Windows.' -ForegroundColor Red
+    exit 1
+  }
+  # Talking uses DirectML, which older Windows 10 (and LTSC 2019) lacks.
+  if ([Environment]::OSVersion.Version.Build -lt 19041) {
+    Write-Host 'error: Jarvis needs Windows 10 version 2004 or newer.' -ForegroundColor Red
     exit 1
   }
 
@@ -168,9 +174,9 @@
       throw "couldn't download the checksum: $sumsUrl. Check your internet connection and run this again. Nothing was installed."
     }
 
-    Write-Host "-> downloading $url"
+    Write-Host "-> downloading $url (about 55 MB, a minute or two)"
     if ($curl) {
-      & $curl.Source -fsSL $url -o $setup
+      & $curl.Source -fL --progress-bar $url -o $setup
       if ($LASTEXITCODE -ne 0) { throw "download failed: $url (curl exit code $LASTEXITCODE)" }
     } else {
       Invoke-WebRequest -Uri $url -OutFile $setup -UseBasicParsing
@@ -181,14 +187,26 @@
       Write-Host '-> checksum OK'
     }
 
-    # Close a running copy so the installer can replace it (roamies: its program name before the rename).
+    # Close a running copy so the installer can replace it (roamies: its program name before the rename). Its helpers
+    # end by themselves once it's gone, after saving; one still running would keep its old file, and the silent
+    # installer says nothing about that.
     $dirs = @((Join-Path $env:LOCALAPPDATA 'Jarvis'), (Join-Path $env:ProgramFiles 'Jarvis'))
-    Get-Process -Name jarvis, roamies -ErrorAction SilentlyContinue | Where-Object {
-      $p = $_.Path; $p -and ($dirs | Where-Object { $p.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) })
-    } | Stop-Process -Force -ErrorAction SilentlyContinue
+    $had = @($dirs | Where-Object { Test-Path (Join-Path $_ 'jarvis.exe') }).Count -gt 0
+    $mine = {
+      Get-Process -Name jarvis, roamies, jarvis-node, jarvis-voice, jarvis-hands -ErrorAction SilentlyContinue | Where-Object {
+        $p = $_.Path; $p -and ($dirs | Where-Object { $p.StartsWith("$_\", [StringComparison]::OrdinalIgnoreCase) })
+      }
+    }
+    & $mine | Where-Object { $_.Name -in 'jarvis', 'roamies' } | Stop-Process -Force -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 20 -and (& $mine); $i++) { Start-Sleep -Milliseconds 250 }
+    & $mine | Stop-Process -Force -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 8 -and (& $mine); $i++) { Start-Sleep -Milliseconds 250 }
+    if (& $mine) { throw "Jarvis is still running and couldn't be closed, so nothing was installed. Quit it from its icon by the clock, or restart the computer, and run this again." }
 
     Write-Host '-> installing'
-    $proc = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
+    # /NS: no new desktop icon on a computer that already had Jarvis (they may have deleted it).
+    $setupArgs = if ($had) { '/S', '/NS' } else { '/S' }
+    $proc = Start-Process -FilePath $setup -ArgumentList $setupArgs -Wait -PassThru
     if ($proc.ExitCode -ne 0) { throw "the installer failed (exit code $($proc.ExitCode))" }
 
     $app = $dirs | ForEach-Object { Join-Path $_ 'jarvis.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -196,8 +214,8 @@
     # The programs an install from before the rename left beside it (roamies.exe and its helpers): unused now.
     Get-ChildItem (Split-Path $app) -Filter 'roamies*.exe' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 
-    if ($env:JARVIS_NO_OPEN -ne '1') { Start-Process -FilePath $app }
     Write-Host "Jarvis is installed in $(Split-Path $app)" -ForegroundColor Green
+    if ($env:JARVIS_NO_OPEN -ne '1') { Start-Process -FilePath $app; Write-Host 'It opens by itself now. The first time, it takes you through a short setup.' }
   } catch {
     Write-Host "error: $($_.Exception.Message)" -ForegroundColor Red
     exit 1
