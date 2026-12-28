@@ -1,19 +1,19 @@
 {
-  "version": "0.2.37",
-  "notes": "Jarvis 0.2.37",
-  "pub_date": "2026-12-26T17:07:02.717Z",
+  "version": "0.2.40",
+  "notes": "Jarvis 0.2.40",
+  "pub_date": "2026-12-28T05:58:29.140Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUZ0Vkc0RRZWVXeXJCUGF4WG9pb2ZKUnBzZTlPTVVmTlBBQ3haaUFlcVJ0SDNnM1RicVZYdHBNelUxeDQ0TURVK2NGMys4anRUS1BHZ3pYOFJXS2JGMWVGS2tReGdTWVEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjc3OTY5CWZpbGU6SmFydmlzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIuMzcKZitvZE4rZDVURWhrTld0YjZOQU5ZWHNZODBuek1rVTlNN0JQaldUbGVLenEvQlRaZ1Fuclc3T0pFQXJuVUhvNDlGUmFvWWFRdGt6SjVOdnZ0V2dTQ0E9PQo=",
-      "url": "https://api.github.com/repos/ShadowNam/jarvis-updates/releases/assets/947605120"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUZ0Vkc0RRZWVXeXVuZGRvd2ZGMWlna2EwekM0SEhSWjlCTEViVy8ySHFnalRmc1hOVTJTVUhrM1V2SzN5OVhEQmtUS0JLWXlYTURVZzJnN3FzZS8xV1ZibUhlYXZhTkFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDE0OTQzCWZpbGU6SmFydmlzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIuNDAKNEZpUWhTS25hSjFjWlltaGNrY1RUeS9RVGFiNzl2R1BGcjA3R042NXRCQjNRZTUxa3c1M20vQUJ0TG9TQ1A2ck1jNzZmcENzUkRnR3pYNENldnNZQmc9PQo=",
+      "url": "https://api.github.com/repos/ShadowNam/jarvis-updates/releases/assets/956544770"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUZ0Vkc0RRZWVXeWt2T3QrMDN0STcrdURtQ3RlWW9sOHdXRW02YTR2TXAzR3E5M2dMblZ4b3IzaHQ4OTZsWUIyTCtLTkxiNUoreGt4UUJaN043cENzQ2NLQ01XdWZIYVFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjc3NDM4CWZpbGU6SmFydmlzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIuMzcKa0J2U0k4WGpqL0YxaFpscHFCMFJJVkxJWXFCWmRZUFJvb09QbDU1N3BhMkdzUXc1Vk5jUjlpaTFrckNyQVlPSURLSUJjUlc0Q0hmYzFQWDlPY1ZpQXc9PQo=",
-      "url": "https://api.github.com/repos/ShadowNam/jarvis-updates/releases/assets/947605124"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUZ0Vkc0RRZWVXeXZZM25EZ0toalVpdXdBMm8yYkZDL0orNkFnWHFBaGtTaG02OGpmMzB3NCsvODEwa2psMmR6bHl2VTdYOFhRdXNUa3pVY3VLZXRjTkdvNi9jb05YVlFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDE1NDk1CWZpbGU6SmFydmlzLmFwcC50YXIuZ3oJdmVyc2lvbjowLjIuNDAKbDRpL2g4dHdBbXlyYlducjNyakhhbnU3NUhuY1VhMnZTWldJT2Zlb1M3RnJJSjBhUFBZWVkyN1JkbVd3enNzam1IRTJTaUtyTStyODEzaUVweFdSQmc9PQo=",
+      "url": "https://api.github.com/repos/ShadowNam/jarvis-updates/releases/assets/956544772"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUZ0Vkc0RRZWVXeWtwWUVEZDBmSWJBQTN4emp0WHFTamc3SmcxVjFvdk9YbmJRemVFM3Z0eENWakxobC82SmZqZXlQRFdZcDZNQmZSNjE2R05XUEZ5bGRod202TGJXcWdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjk4NzUzCWZpbGU6SmFydmlzXzAuMi4zN194NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yLjM3ClZMcFJ0QXU5TkI5VlFybm9Fd2x2N1dPY1R5OTF5U2pxbC91bkx5bUlsNHNDRCtyd3pGaUtyd3R2QlhIZHQ1d0luKzZmOHp0MTQ4U2JOVzI1Z1dJOEFRPT0K",
-      "url": "https://api.github.com/repos/ShadowNam/jarvis-updates/releases/assets/947605239"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUZ0Vkc0RRZWVXeWhRS3FFbEtvb2d2Y1Fmc2hQL1o1L2drOG5yVFU3YmluUlU3U015Zk9FZ1ZKV1dKbEVaUEpNMGhrSHFQQmEweGpQYmh0eXFjcGJrcFh4ZVo5YkVwOFFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDE0Njg4CWZpbGU6SmFydmlzXzAuMi40MF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yLjQwCmQwWk8zVmdrekp2S1hpaGlGY1pNU0dnVitlMVNIMEdBRnFwZGlXeGZKRmVvZ1V0ejhFT2Zsd0gvYjh0MVZ2TWJUcERZZmdEWVFGa1RodjJKamJlWEJBPT0K",
+      "url": "https://api.github.com/repos/ShadowNam/jarvis-updates/releases/assets/956544832"
     }
   }
 }
